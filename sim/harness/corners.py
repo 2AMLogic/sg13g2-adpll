@@ -64,16 +64,17 @@ class Corner:
     description: str = ""
 
 
-#: The classic five MOS corners. Section names match FAMILIES = ("mos",);
+#: The classic five MOS corners. Section names are those of SG13G2's
+#: cornerMOSlv.lib (mos_tt, ...). FAMILIES = ("mos",);
 #: most open PDKs use exactly these strings as their `.lib` section names --
 #: if this PDK's model library uses different ones, edit the tuples below
 #: rather than the surrounding mechanics.
 CORNERS: dict[str, Corner] = {
-    "tt": Corner("tt", ("tt",), "typical NMOS / typical PMOS"),
-    "ff": Corner("ff", ("ff",), "fast NMOS / fast PMOS"),
-    "ss": Corner("ss", ("ss",), "slow NMOS / slow PMOS"),
-    "fs": Corner("fs", ("fs",), "fast NMOS / slow PMOS"),
-    "sf": Corner("sf", ("sf",), "slow NMOS / fast PMOS"),
+    "tt": Corner("tt", ("mos_tt",), "typical NMOS / typical PMOS"),
+    "ff": Corner("ff", ("mos_ff",), "fast NMOS / fast PMOS"),
+    "ss": Corner("ss", ("mos_ss",), "slow NMOS / slow PMOS"),
+    "fs": Corner("fs", ("mos_fs",), "fast NMOS / slow PMOS"),
+    "sf": Corner("sf", ("mos_sf",), "slow NMOS / fast PMOS"),
 }
 
 CORNER_SETS: dict[str, tuple[str, ...]] = {

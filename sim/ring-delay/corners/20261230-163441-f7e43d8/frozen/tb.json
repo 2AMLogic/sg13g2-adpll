@@ -1,0 +1,34 @@
+{
+  "name": "ring-delay",
+  "netlist": "ring.spice",
+  "netlist_provenance": "schematic",
+  "description": "Five-stage sg13g2_stdcell ring oscillator (nand2_1 + 4x inv_1), pre-layout, no wire parasitics.",
+  "claim": "The standard-cell SPICE views and OSDI models simulate, oscillate, and respond to process corner. Harness bring-up only; not a DCO design or a performance result.",
+  "nominal_supply_v": 1.2,
+  "supply_tolerance": 0.1,
+  "temperatures_c": [-40, 27, 125],
+  "corners": ["mos"],
+  "analyses": [
+    "tran 1p 6n",
+    "let half = v(vdd)[0]/2",
+    "meas tran t_a when v(osc)=$&half rise=3",
+    "meas tran t_b when v(osc)=$&half rise=8",
+    "meas tran v_max max v(osc) from=1n to=6n",
+    "meas tran v_min min v(osc) from=1n to=6n"
+  ],
+  "measure": {
+    "period_s": "(t_b - t_a)/5",
+    "stage_delay_s": "(t_b - t_a)/50",
+    "swing_ratio": "(v_max - v_min)/v(vdd)[0]"
+  },
+  "checks": {
+    "period_s": {
+      "min": 5e-11,
+      "max": 2e-9,
+      "min_spread_pct_by_axis": {"process": 5},
+      "description": "sanity bounds, not spec limits"
+    },
+    "stage_delay_s": {"min": 5e-12, "max": 2e-10},
+    "swing_ratio": {"min": 0.9}
+  }
+}
