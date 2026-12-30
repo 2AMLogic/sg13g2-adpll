@@ -27,13 +27,16 @@ gives no measurement definitions. #2 and #3 need limits they can grade.
 3. **Frequency tolerance.** ±0.1 % loop error plus the ±100 ppm reference. An
    integer-N loop has no intended mean offset; 0.1 % is five times tighter
    than the lock band and bounds a model's averaging error.
-4. **Lock definition.** Frequency error from output edges, so that it does not
-   depend on the detector type. The window is 1 µs because one reference
-   period is too short: at N = 4, independent 50 ps period jitter gives the
-   mean of four periods 25 ps RMS, which is already 0.5 % of 5 ns. "Frequency
-   step" is read as both a reconfiguration between supported points and a ±5 %
-   DCO disturbance, because with a fixed 200 MHz output a reconfiguration
-   alone does not move the target.
+4. **Lock definition.** Output edges give a frequency error independent of
+   detector type. At N = 4, averaging across one reference period covers four
+   output periods. Independent 50 ps period jitter gives that mean 25 ps
+   RMS error, already 0.5 % of 5 ns. A 1 µs window averages roughly 200
+   periods. The two-period margin at each end allows for boundary phase and
+   jitter while requiring crossings to span roughly 980 ns or more. The
+   window end is the first time the grader has observed the full interval.
+   Reconfiguring between supported points keeps the target near 200 MHz, so
+   the step tests also shift the entire DCO tuning curve by ±5 %. Keeping
+   the shift active requires the loop to correct the frequency error.
 5. **DCO coverage ±10 %** (180–220 MHz). This is a chosen margin, not a
    derived one. It leaves the ±5 % step test reachable (180 × 1.05 = 189 MHz,
    220 × 0.95 = 209 MHz) and leaves room for effects the grid omits (local
@@ -53,11 +56,23 @@ gives no measurement definitions. #2 and #3 need limits they can grade.
    establishes the real bound.
 8. **Jitter is graded by model over extracted data.** ngspice transient noise
    on the whole closed loop across 45 × 17 conditions is not practical, and RTL
-   delays say nothing about jitter. The model is checked against a lower-level
-   simulation (spec §5 step 6). The largest per-seed value is used so that
-   averaging cannot hide a bad run.
+   delays say nothing about jitter. Include calibrated thermal and flicker
+   noise in the periods used for R3. Quantifying an omitted component alone
+   can understate the graded total jitter. The model is checked against a
+   lower-level simulation (spec §5 step 6) and each case uses the largest
+   per-seed value.
 9. **Power** covers the whole block with a stated load. Topology and cells stay
    open for #3.
+10. **Reference grading.** Exercise the input limits together to expose
+    interactions among reference frequency, duty, slew and jitter. A
+    documented conservative bound can cover cases with equivalent or
+   bounded effects. R4 keeps the draft's 200 MHz condition. R7 and R8
+   disable reference jitter to isolate quantization.
+11. **STA clock constraints.** Grade all supported divider settings in the
+    shipped views. Use the fastest supported reference and the shortest
+    period the active digital logic can encounter on the DCO clock. Record
+    the periods and generated clock relationships so that a timing pass
+    demonstrates the intended clock rates.
 
 ## Assumptions
 
@@ -89,7 +104,7 @@ No limit below is known to be achievable. Each item names what settles it.
 | C1 | Whether a standard-cell DCO covers 180–220 MHz at all 45 points, and whether 10 % covers mismatch | DCO SPICE over the grid; mismatch Monte Carlo (`mos_*_mismatch`) | #3, then post-layout |
 | C2 | Achievable fine step and monotonicity, especially after routing | DCO SPICE, pre- and post-layout | #3, then post-layout |
 | C3 | Detector timing resolution needed for R7 with a real loop | Detector SPICE plus the closed-loop model | #3 and loop modelling |
-| C4 | Calibration of injected noise to device thermal and flicker noise in ngspice | A recorded method, checked against an independent estimate for a small ring | Before any R3 grade |
+| C4 | Calibration of injected noise to DCO and detector device thermal and flicker noise in ngspice | A recorded method for both blocks, with the DCO method checked against an independent estimate for a small ring | Before any R3 grade |
 | C5 | Whether 2.0 mW is achievable | Power of DCO and detector, then the routed block | #3, then post-layout |
 | C6 | Effect of interconnect RC spread | Extraction sensitivity; a later record if it matters | Post-layout |
 | C7 | STA between the three Liberty conditions and at `fs`/`sf` | Not covered by shipped views; stated as a limit of R13 | Open |
