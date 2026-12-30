@@ -23,6 +23,11 @@ gives no measurement definitions. #2 and #3 need limits they can grade.
 2. **45-point grid**, from the draft supply and temperature range and the five
    MOS corners. The [harness](../../sim/harness/corners.py) maps them to the
    `mos_` sections in the [pinned PDK library](../../sim/pdk.json).
+   Global corners do not exercise local device mismatch. R5–R7 also use
+   that library's per-corner mismatch sections. The 200-draw minimum gives
+   a `1 − 0.98^200 ≈ 98 %` chance of seeing at least one violation if 2 %
+   of independent draws at a point violate the row. Passing the sampled
+   instances establishes no production yield guarantee.
 3. **Frequency tolerance.** ±0.1 % loop error plus the ±100 ppm reference. An
    integer-N loop has no intended mean offset; 0.1 % is five times tighter
    than the lock band and bounds a model's averaging error.
@@ -46,8 +51,8 @@ gives no measurement definitions. #2 and #3 need limits they can grade.
    cycles over a 10 000-period sample despite passing the R1 frequency band.
 5. **DCO coverage ±10 %** (180–220 MHz). This is a chosen margin, not a
    derived one. It leaves the ±5 % step test reachable (180 × 1.05 = 189 MHz,
-   220 × 0.95 = 209 MHz) and leaves room for effects the grid omits (local
-   mismatch, interconnect spread). C1 tests whether it is enough.
+   220 × 0.95 = 209 MHz). C1 checks coverage under local mismatch, and C6
+   addresses interconnect spread.
 6. **DCO fine step ≤ 20 ps.** A code toggling between two neighbours at equal
    duty gives a period standard deviation of half the step. Allocating 10 ps
    RMS to the DCO quantization gives 20 ps = 0.4 % of 5 ns, which is also
@@ -68,8 +73,11 @@ gives no measurement definitions. #2 and #3 need limits they can grade.
    can understate the graded total jitter. The model is checked against a
    lower-level simulation (spec §5 step 6) and each case uses the largest
    per-seed value.
-9. **Power** covers the whole block with a stated load. Topology and cells stay
-   open for #3.
+9. **Power** covers the whole block with a stated load. The 25 °C typical
+   Liberty view does not establish digital internal power or leakage at
+   27 °C. R4 grades the sum using digital characterization or an upper bound
+   valid at the same 27 °C point as the extracted DCO and detector (C5).
+   Topology and cells stay open for #3.
 10. **Reference grading.** Exercise the input limits together to expose
     interactions among reference frequency, duty, slew and jitter. A
     documented conservative bound can cover cases with equivalent or
@@ -114,11 +122,11 @@ No limit below is known to be achievable. Each item names what settles it.
 
 | ID | Gap | Settled by | Where |
 |---|---|---|---|
-| C1 | Whether a standard-cell DCO covers 180–220 MHz at all 45 points, and whether 10 % covers mismatch | DCO SPICE over the grid; mismatch Monte Carlo (`mos_*_mismatch`) | #3, then post-layout |
-| C2 | Achievable fine step and monotonicity, especially after routing | DCO SPICE, pre- and post-layout | #3, then post-layout |
-| C3 | Detector timing resolution needed for R7 with a real loop | Detector SPICE plus the closed-loop model | #3 and loop modelling |
+| C1 | DCO coverage and coarse-band overlap under local mismatch | R5 deterministic and per-corner mismatch Monte Carlo code sweeps in spec §3 | #3, then post-layout |
+| C2 | Raw fine-step size and monotonicity after routing and under local mismatch | R6 signed adjacent-code period differences from each C1 sweep, holding the device draw fixed | #3, then post-layout |
+| C3 | Effect of detector offset, dead zone and resolution on acquisition and jitter | R7 extracted transfer sweep for each deterministic and mismatch realization in spec §3, propagated through the closed-loop model | #3 and loop modelling, then post-layout |
 | C4 | Calibration of injected noise to DCO and detector device thermal and flicker noise in ngspice | A recorded method for both blocks, with the DCO method checked against an independent estimate for a small ring | Before any R3 grade |
-| C5 | Whether 2.0 mW is achievable | Power of DCO and detector, then the routed block | #3, then post-layout |
+| C5 | Whether the whole block meets 2.0 mW at 27 °C | Spec §6 sum of extracted DCO and detector power plus activity-annotated routed digital power characterized or conservatively bounded at 27 °C | #3, then post-layout |
 | C6 | Effect of interconnect RC spread | Extraction sensitivity; a later record if it matters | Post-layout |
 | C7 | STA between the three Liberty conditions and at `fs`/`sf` | Not covered by shipped views; stated as a limit of R13 | Open |
 | C8 | Loop gains, bandwidth, word widths, and the closed-loop model itself | Loop modelling; #2 delivers the RTL it is checked against | Not yet tracked |

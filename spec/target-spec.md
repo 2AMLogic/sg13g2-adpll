@@ -82,17 +82,39 @@ architecture before the baseline closes.
 | R1 Frequency | Mean output frequency within ±0.1 % of `N × f_ref`, averaged over ≥ 10 µs of phase-tracking operation. With R10's reference this is approximately 200 MHz ± 0.11 % | All 17 operating points, 45 points | Closed-loop model and phase tracking (§5) |
 | R2 Lock time | ≤ 20 µs to within ±0.5 % frequency error (§4) | Reset and both DCO steps at all 17 operating points, plus reconfiguration cases in §4, at all 45 points | Closed-loop model with extracted or bounded startup timing (§5), RTL cocotb for the digital behaviour |
 | R3 Period jitter | RMS ≤ 1.0 % of the nominal 5.000 ns output period (50 ps) | Phase tracking, all 17 operating points, 45 points | Recipe in §5 |
-| R4 Active power | ≤ 2.0 mW, whole block | 200 MHz, `tt`, 1.20 V, 27 °C, 20 fF, N = 4, 8 and 20 (§6) | Extracted SPICE plus activity-annotated digital power |
-| R5 DCO coverage | `f_min ≤ 180 MHz` and `f_max ≥ 220 MHz`; no frequency gap between adjacent coarse bands | 45 points | Extracted DCO SPICE over the codes |
-| R6 DCO resolution | Effective fine step, as a change in output period, ≤ 20 ps (≤ 0.4 % in frequency at 200 MHz); frequency monotonic with code within each coarse band | Codes producing 180–220 MHz, 45 points | Extracted DCO SPICE; every non-monotonic step listed |
-| R7 Detector quantization budget | Period jitter caused by detector quantization ≤ 10 ps RMS, with no dead zone that by itself breaks R2 or R3 | Locked, all 17 operating points, 45 points | Extracted detector SPICE, then the §5 model with only detector quantization enabled |
-| R8 DCO quantization budget | Period jitter caused by DCO code quantization and dither ≤ 10 ps RMS | Same as R7 | §5 model with only DCO quantization enabled |
+| R4 Active power | ≤ 2.0 mW, whole block | 200 MHz, `tt`, 1.20 V, 27 °C, 20 fF, N = 4, 8 and 20 (§6) | Extracted SPICE plus digital power characterized or conservatively bounded at 27 °C |
+| R5 DCO coverage | `f_min ≤ 180 MHz` and `f_max ≥ 220 MHz`; no frequency gap between adjacent coarse bands | 45 points, including local mismatch | Extracted DCO code sweep per realization as specified below |
+| R6 DCO resolution | Adjacent undithered fine codes differ in output period by ≤ 20 ps (0.4 % of the nominal period). Frequency is monotonic in the designed code direction within each coarse band | Codes producing 180–220 MHz, 45 points, including local mismatch | R5 sweeps, with signed adjacent steps reported in code order |
+| R7 Detector quantization budget | Period jitter caused by detector quantization ≤ 10 ps RMS, with no dead zone that by itself breaks R2 or R3 | All 17 operating points, 45 points, including local mismatch | Extracted detector transfer per realization in the acquisition and locked-loop tests below |
+| R8 DCO quantization budget | Period jitter caused by DCO code quantization and dither ≤ 10 ps RMS | Locked, all 17 operating points, 45 deterministic points | §5 model with only DCO quantization enabled |
 | R9 Implementation | Only `sg13g2_stdcell` cells. No custom analog devices, no `cap_cmim` loop filter. DCO and detector delay elements keep `dont_touch` / size-only constraints | Final netlist and layout | Netlist audit of every instance master; audit of preserved instances after synthesis and routing |
 | R10 Reference | Stimulus envelope and grading cases in §1 | Testbench and model inputs for R1–R4, R7 and R8 | Applied settings and evidence for any cases covered by bounds |
 | R11 DRC | Zero violations | Final layout | `klt drc` report |
 | R12 LVS and power delivery | Gate-level signal match and per-instance power and ground match. Generated PDN, one electrical island per supply and zero missing ties | Final routed layout | P&R, LVS and ERC evidence per the three gates below |
 | R13 STA | No setup, hold, transition or capacitance violations; no unconstrained endpoint in the digital controller | All 17 modes in the shipped Liberty views: typ 1.20 V 25 °C, slow 1.08 V 125 °C, fast 1.32 V −40 °C | STA report on the routed, extracted design with the clock constraints in §7 |
 | R14 Extracted SPICE | DCO and detector results come from extracted netlists | 45 points | Committed decks and results under `sim/` |
+
+**R5–R7 local mismatch.** At each of the 45 PVT points, run the deterministic
+deck and at least 200 independent local-mismatch draws on the extracted
+devices using the corresponding `mos_<corner>_mismatch` section of the
+[pinned model library](../sim/pdk.json). Record the seed schedule and sample
+count before running. Hold each device's draw fixed throughout a code or
+input-phase sweep so the samples describe one physical instance.
+
+- For each DCO draw, check the endpoints and overlap of adjacent coarse
+  bands (R5) and the direction and size of every applicable fine step (R6).
+- For each detector draw, measure the transfer curve, including offset and
+  dead zone. Use that curve throughout each §4 acquisition and §5 locked
+  measurement, with the R7 isolation settings from §5 step 10. The loop
+  must acquire within R2, maintain phase tracking and meet the 10 ps R7
+  limit. Retain any static offset in the model.
+- Grade each row on every draw and on its deterministic deck. Report the
+  number of completed draws and every violation by PVT point and seed.
+  Missing measurements or failed simulations prevent a pass. For a negative
+  control, replay two distinct seeds at each point with mismatch disabled
+  and other variation sources held fixed. Verify that the DCO periods and
+  detector transfers repeat within numerical tolerance in the control and
+  show seed-to-seed variation above that tolerance in the enabled sweeps.
 
 **R12 evidence.** Apply all three [flow gates](../flow/README.md#structural-power-delivery-t1-item-11).
 
@@ -201,8 +223,9 @@ tracking over the measurement interval in §5.
    must be exactly N output periods per feedback period, with at least
    10 000 output periods in the sample. Use rising crossings of VDD/2.
    Repeat for at least 10 independent seeds for each graded reference case
-   at every one of the 45 points and 17 operating points. Keep any applied
-   DCO step active through the sample.
+   at every one of the 45 points and 17 operating points. For R7, run the
+   deterministic transfer once per case and use the §3 mismatch draws as
+   the independent seeds. Keep any applied DCO step active through the sample.
 8. **Phase tracking:** for each pair `j`, compute
    `e[j] = t_feedback[j] − t_reference[j]` using the actual edge times,
    including applied reference jitter. Keep the original edge pairing
@@ -238,11 +261,23 @@ Delays from RTL behavioural simulation are never reported as jitter.
   and the R4 reference cases from §1.
 - **Averaging.** After lock, take mean supply current × 1.20 V over a whole
   number of reference periods spanning at least 10 µs.
-- **Method.** Use extracted SPICE for the DCO and detector plus
-  activity-annotated power analysis of the routed digital logic (activity
-  from gate-level simulation of the locked loop). Record both parts and
-  their sum for each reference case and each of N = 4, 8 and 20. Each sum
-  must meet R4.
+- **Analog power.** Measure the DCO and detector in extracted SPICE at the
+  stated conditions. Assign each cell and its driven load to one power term.
+- **Digital power.** For the remaining routed logic, use locked-loop gate
+  activity and cell power data characterized at `tt`, 1.20 V, 27 °C.
+  Include internal, net switching and leakage power for the observed states,
+  slews and loads. The [shipped typical Liberty view](../sim/README.md#standard-cell-views)
+  is at 25 °C. To use it, document a conservative upper bound on digital
+  power at 27 °C, supported by characterization covering those cells,
+  states, transitions and loads. Record the 25 °C estimate, the correction
+  or bound and its basis. A 25 °C estimate alone leaves R4 ungraded.
+- **Pass.** For each §1 R4 waveform at each of N = 4, 8 and 20, report
+  the analog power, the characterized digital power or its upper bound at
+  27 °C, and their sum. Every such sum must be ≤ 2.0 mW.
+
+[Executable examples](../verification/README.md#synthetic-specification-cases)
+cover a temperature bound near the R4 limit, a fine-code reversal and a
+detector draw that fails to reacquire.
 
 ## 7. STA clock constraints (R13)
 
