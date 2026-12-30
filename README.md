@@ -34,7 +34,7 @@ Design stage: spec
 **Just opened, specification phase.** Nothing is designed yet, nothing has been
 taped out, and nothing has been measured.
 
-**What does not exist yet:** no `sg13g2_stdcell` DCO delay-stage netlist, no TDC/bang-bang phase-detector selection record, no SPICE characterization of DCO step resolution, and no routed layout. `sim/harness/` has not run IHP SG13G2 models yet (issue #2).
+**What does not exist yet:** no `sg13g2_stdcell` DCO delay-stage netlist, no TDC/bang-bang phase-detector selection record, no SPICE characterization of DCO step resolution, and no routed layout. The only simulations so far are harness bring-up (`sim/ring-delay/`) and behavioral RTL tests (`verification/`); neither is a performance result.
 
 **Not being built yet, and what it waits on:**
 
