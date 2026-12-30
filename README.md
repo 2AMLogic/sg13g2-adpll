@@ -12,7 +12,7 @@ It locks a standard-cell digitally controlled oscillator (DCO) to a 10–50 MHz 
 
 ```
 Area (measured, post-layout): not yet measured
-Design stage: spec
+Design stage: schematic-sim
 ```
 
 <!-- The two fields above are correct as they stand for a repo where nothing is
@@ -31,15 +31,16 @@ Design stage: spec
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Just opened, specification phase.** Nothing is designed yet, nothing has been
-taped out, and nothing has been measured.
+**Early design, pre-layout.** A standard-cell DCO and bang-bang phase detector
+have schematic SPICE characterization across 45 PVT points
+([DR-0002](spec/decision-records/DR-0002-dco-and-phase-detector.md), proposed).
+Nothing has been laid out, taped out or measured.
 
-**What does not exist yet:** no `sg13g2_stdcell` DCO delay-stage netlist, no TDC/bang-bang phase-detector selection record, no SPICE characterization of DCO step resolution, and no routed layout. The only simulations so far are harness bring-up (`sim/ring-delay/`) and behavioral RTL tests (`verification/`); neither is a performance result.
+**What does not exist yet:** no code-to-bank decoder, no frequency-acquisition logic, no closed-loop jitter model and no routed layout. No result here is a jitter figure.
 
 **Not being built yet, and what it waits on:**
 
-- **DCO step size and phase-detector topology on `sg13g2_stdcell`.** Standard-cell gate delays on 130 nm 1.2 V SG13G2 are markedly faster than on SKY130 `hd` cells, shifting both DCO center range and TDC resolution (issue #1 and issue #3).
-- **Post-layout SPICE jitter measurement.** Digital RTL simulation with ideal delays cannot measure quantization or thermal jitter; timing-critical DCO and TDC cells must be characterized in ngspice across the 45-corner SG13G2 PVT grid.
+- **Post-layout SPICE jitter measurement.** It needs a layout. Digital RTL simulation with ideal delays cannot measure quantization or thermal jitter.
 
 ## Built agent-native
 

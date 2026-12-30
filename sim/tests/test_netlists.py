@@ -63,5 +63,39 @@ class SynthesisKeepsCells(unittest.TestCase):
                          Counter(c for c, _, _ in gen.bbpd_cells()))
 
 
+@unittest.skipUnless(shutil.which("iverilog"), "iverilog not on PATH")
+class DetectorErrorSign(unittest.TestCase):
+    """Logic only (ideal flop stub): the sign and size of pd_err."""
+
+    def test_early_feedback_slows_the_oscillator(self):
+        import tempfile
+        bench = """
+`timescale 1ns/1ps
+module sg13g2_dfrbpq_1(output reg Q, input CLK, input D, input RESET_B);
+    always @(posedge CLK or negedge RESET_B) Q <= RESET_B ? D : 1'b0;
+endmodule
+module tb;
+    reg ref_clk = 0, fb_clk = 0, rst_n = 0;
+    wire [8:0] pd_err;
+    wire pd_valid;
+    adpll_bbpd dut(ref_clk, fb_clk, rst_n, pd_err, pd_valid);
+    task tick; begin #5 ref_clk = 1; #5 ref_clk = 0; end endtask
+    initial begin
+        #1 rst_n = 1;
+        fb_clk = 1; tick; tick; $display("%0d %0d", $signed(pd_err), pd_valid);
+        fb_clk = 0; tick; tick; $display("%0d %0d", $signed(pd_err), pd_valid);
+    end
+endmodule
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tb = Path(tmp) / "tb.v"
+            tb.write_text(bench)
+            out = Path(tmp) / "tb.vvp"
+            subprocess.run(["iverilog", "-g2012", "-o", out, ROOT / "rtl/adpll_bbpd.v", tb],
+                           check=True, capture_output=True)
+            text = subprocess.run(["vvp", out], check=True, capture_output=True, text=True).stdout
+        self.assertEqual(text.split(), ["-64", "1", "64", "1"])
+
+
 if __name__ == "__main__":
     unittest.main()
