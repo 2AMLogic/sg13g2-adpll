@@ -171,6 +171,10 @@ stderr and exits 1. A recorded run still writes its error record first.
   `supply_tolerance` / `temperatures_c`, whose manifest `params` collision
   check this extends.
 
+  `timeout_s` (optional positive integer) is the per-point simulator timeout.
+  A fleet run of such a manifest is also split into jobs of at most 15 decks
+  with a 3500 s whole-job bound (`fleet.py`).
+
   A corner-matrix manifest must also carry at least one executable limit in
   `checks`; omitted, empty and description-only checks are rejected at load
   time (before any simulator launch or evidence reservation). A

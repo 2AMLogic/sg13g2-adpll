@@ -140,8 +140,9 @@ def _grid(args, tb, pdk, points, workdir, log_dir=None, num_threads=0):
     if _backend(args) == "fleet" and len(points) > 1:
         return run_grid_fleet(tb, pdk, points, workdir, log_dir=log_dir,
                               num_threads=num_threads)
+    limit = {} if tb.timeout_s is None else {"timeout_s": tb.timeout_s}
     results = run_grid(tb, pdk, points, workdir, jobs=args.jobs, log_dir=log_dir,
-                       num_threads=num_threads)
+                       num_threads=num_threads, **limit)
     return results, {"backend": "local"}
 
 
