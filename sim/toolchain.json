@@ -1,0 +1,6 @@
+{
+  "_comment": "ngspice >= 44 is needed to load the PDK's OSDI v0.4 models.",
+  "pdk_version": "0.3.0",
+  "ngspice_min_major": 44,
+  "python_min": "3.10"
+}

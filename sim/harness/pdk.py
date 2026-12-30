@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -116,6 +117,12 @@ class Pdk:
     source: str           # how it was found (for provenance)
     model_lib_rel: str    # relative path to the model .lib file, from config
     design_include_rel: str | None = None
+    #: Library netlists (standard cells) the harness includes in every deck.
+    lib_includes_rel: tuple[str, ...] = ()
+    #: Compiled OSDI models ngspice must load before parsing the deck.
+    osdi_rel: tuple[str, ...] = ()
+    #: File in the variant dir whose first line is the install revision.
+    version_file: str = "SOURCES"
 
     @property
     def model_lib(self) -> Path:
@@ -129,8 +136,8 @@ class Pdk:
 
     @property
     def version(self) -> str:
-        """Best-effort install revision, if the PDK records one in SOURCES."""
-        sources = self.path / "SOURCES"
+        """Best-effort install revision, from ``version_file``."""
+        sources = self.path / self.version_file
         if sources.is_file():
             text = sources.read_text().strip()
             if text:
@@ -184,6 +191,33 @@ def _is_valid_variant_dir(path: Path, model_lib_rel: str) -> bool:
     return (path / model_lib_rel).is_file()
 
 
+def missing_views(pdk: Pdk, sim_dir: Path | None = None) -> list[str]:
+    """Every required model file or cell view the install lacks (empty == OK).
+
+    ``required_files`` must exist. Each of ``required_cells`` must be defined
+    in every file of ``cell_views`` (path -> marker template with ``{cell}``).
+    """
+    config = _load_config(sim_dir or SIM_DIR)
+    problems: list[str] = []
+    views = config.get("cell_views", {})
+    wanted = [*config.get("required_files", ()), *pdk.osdi_rel,
+              *pdk.lib_includes_rel, *views]
+    for rel in dict.fromkeys(wanted):
+        if not (pdk.path / rel).is_file():
+            problems.append(f"missing required file: {pdk.path / rel}")
+    for rel, marker in views.items():
+        path = pdk.path / rel
+        if not path.is_file():
+            continue
+        text = path.read_text(errors="replace")
+        for cell in config.get("required_cells", ()):
+            # The cell name must end there: inv_1 must not match inv_16.
+            pattern = re.escape(marker.format(cell=cell)) + r"(?![A-Za-z0-9_])"
+            if not re.search(pattern, text):
+                problems.append(f"missing cell view: {cell} is not defined in {path}")
+    return problems
+
+
 def find_pdk(sim_dir: Path | None = None) -> Pdk:
     """Locate a PDK install, or raise :class:`PdkNotFound` / :class:`PdkConfigError`."""
     sim_dir = sim_dir or SIM_DIR
@@ -198,6 +232,12 @@ def find_pdk(sim_dir: Path | None = None) -> Pdk:
             f"{sim_dir / CONFIG_FILENAME}: missing 'default_variant' (or set $PDK)."
         )
 
+    extras = {
+        "lib_includes_rel": tuple(config.get("lib_includes", ())),
+        "osdi_rel": tuple(config.get("osdi", ())),
+        "version_file": config.get("version_file", "SOURCES"),
+    }
+
     env_var = f"{name.upper()}_PDK_PATH"
     direct = os.environ.get(env_var)
     if direct:
@@ -209,7 +249,7 @@ def find_pdk(sim_dir: Path | None = None) -> Pdk:
             )
         return Pdk(
             name=name, path=path, variant=path.name, source=env_var,
-            model_lib_rel=model_lib_rel, design_include_rel=design_include_rel,
+            model_lib_rel=model_lib_rel, design_include_rel=design_include_rel, **extras,
         )
 
     tried: list[str] = []
@@ -221,7 +261,7 @@ def find_pdk(sim_dir: Path | None = None) -> Pdk:
         if _is_valid_variant_dir(path, model_lib_rel):
             return Pdk(
                 name=name, path=path, variant=variant, source="PDK_ROOT",
-                model_lib_rel=model_lib_rel, design_include_rel=design_include_rel,
+                model_lib_rel=model_lib_rel, design_include_rel=design_include_rel, **extras,
             )
 
     roots = list(config.get("search_roots") or ()) + list(BUILTIN_SEARCH_ROOTS)
@@ -231,7 +271,7 @@ def find_pdk(sim_dir: Path | None = None) -> Pdk:
         if _is_valid_variant_dir(path, model_lib_rel):
             return Pdk(
                 name=name, path=path, variant=variant, source=f"search_root:{root}",
-                model_lib_rel=model_lib_rel, design_include_rel=design_include_rel,
+                model_lib_rel=model_lib_rel, design_include_rel=design_include_rel, **extras,
             )
 
     raise PdkNotFound(
