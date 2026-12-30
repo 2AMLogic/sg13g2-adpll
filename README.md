@@ -52,7 +52,14 @@ result. Where the agents hit friction with the open-source tooling — most ofte
 filed as a public issue against the tool itself, so the fix benefits everyone
 using IHP SG13G2, not just this repo.
 
-## Target specification (DRAFT — engineering to ratify, see issue #1)
+## Target specification
+
+The governing limits, operating points and measurement methods are in
+[`spec/target-spec.md`](spec/target-spec.md)
+([DR-0001](spec/decision-records/DR-0001-target-spec.md)); its status line says
+whether they are ratified. The table below is the original draft summary. In
+particular, only references of 200/N MHz (N = 4–20) are supported, not the
+whole 10–50 MHz interval.
 
 | Parameter | Target | Stretch |
 |---|---|---|
