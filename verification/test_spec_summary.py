@@ -20,6 +20,12 @@ class SpecSummaryTests(unittest.TestCase):
                            self.readme, re.MULTILINE)
         self.assertEqual(cells, ["200/N MHz, integer N = 4…20, ±100 ppm"])
 
+    def test_power_row_states_the_graded_operating_points(self):
+        cells = re.findall(r"^\| (Active power [^|]*?) \|", self.readme,
+                           re.MULTILINE)
+        self.assertEqual(cells, ["Active power (`200 MHz`, `tt`, 1.20 V, 27 °C, "
+                                 "20 fF, N = 4, 8 and 20 only)"])
+
     def test_heading_status_matches_specification(self):
         spec = (ROOT / "spec" / "target-spec.md").read_text(encoding="utf-8")
         status = re.search(r"^Status: (\w+)", spec, re.MULTILINE).group(1)

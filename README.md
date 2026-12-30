@@ -67,7 +67,7 @@ targets: none has been measured. Stretch values are not graded for acceptance.
 | Core supply (`VDD`) | 1.2 V ± 10 % (`1.08–1.32 V`), −40 °C to 125 °C (`sg13g2_stdcell`) | — |
 | RMS period jitter (post-layout SPICE + closed-loop noise model) | ≤ 1.0 % of output period (`≤ 50 ps` RMS at 200 MHz) across PVT | ≤ 0.5 % (`≤ 25 ps`) |
 | Lock time (from reset or frequency step to ± 0.5 % frequency error) | ≤ 20 µs | ≤ 5 µs |
-| Active power (`200 MHz`, `tt`, 27 °C) | ≤ 2.0 mW | ≤ 1.0 mW |
+| Active power (`200 MHz`, `tt`, 1.20 V, 27 °C, 20 fF, N = 4, 8 and 20 only) | ≤ 2.0 mW | ≤ 1.0 mW |
 | Implementation constraint | Standard cells (`sg13g2_stdcell`) only — no custom analog devices or `cap_cmim` loop filter | — |
 | Physical signoff | DRC clean, gate-level LVS match with power connectivity, STA on digital controller + extracted SPICE on DCO/TDC | — |
 
