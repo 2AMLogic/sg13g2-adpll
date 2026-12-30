@@ -1,0 +1,35 @@
+{
+  "name": "bbpd-power",
+  "netlist": "bbpd-power.spice",
+  "netlist_provenance": "schematic",
+  "description": "Detector supply power at f_ref = 50 MHz, sampled data toggling every cycle.",
+  "claim": "Pre-layout supply power of the two-flop bang-bang detector.",
+  "nominal_supply_v": 1.2,
+  "supply_tolerance": 0.1,
+  "temperatures_c": [
+    -40,
+    27,
+    125
+  ],
+  "corners": [
+    "mos"
+  ],
+  "timeout_s": 3300,
+  "options": [
+    "klu"
+  ],
+  "analyses": [
+    "set num_threads=1",
+    "tran 10p 170n 0 10p",
+    "meas tran idd avg i(vdd) from=50n to=170n",
+    "let pw = -idd * v(vdd)[0]"
+  ],
+  "measure": {
+    "power_w": "pw"
+  },
+  "checks": {},
+  "evidence": {
+    "record_kind": "characterization",
+    "data_provenance": "pre-layout schematic SPICE, no wire parasitics, no noise"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "name": "bbpd",
+  "netlist": "bbpd.spice",
+  "netlist_provenance": "schematic",
+  "description": "Bang-bang sampling flop: decision boundary vs PVT, with inv_1 tap delay for TDC comparison.",
+  "claim": "Pre-layout decision offset of sg13g2_dfrbpq_1 sampling and two-inverter tap delay. Deterministic simulation: no metastability or noise window.",
+  "nominal_supply_v": 1.2,
+  "supply_tolerance": 0.1,
+  "temperatures_c": [
+    -40,
+    27,
+    125
+  ],
+  "corners": [
+    "mos"
+  ],
+  "timeout_s": 3300,
+  "options": [
+    "klu"
+  ],
+  "analyses": [
+    "set num_threads=1",
+    "tran 2p 4.6n 0 2p",
+    "let h = v(vdd)[0]/2",
+    "set h = $&h",
+    "meas tran c0 find v(count0) at=4.5n",
+    "meas tran c1 find v(count1) at=4.5n",
+    "meas tran x0 find v(flips0) at=4.5n",
+    "meas tran x1 find v(flips1) at=4.5n",
+    "meas tran tap trig v(i2) val=$h rise=1 targ v(i4) val=$h rise=1",
+    "meas tran tapf trig v(i2) val=$h fall=1 targ v(i4) val=$h fall=1",
+    "meas tran tcq trig v(clk) val=$h rise=2 targ v(q0_0) val=$h rise=1"
+  ],
+  "measure": {
+    "offset_prev0_s": "(-200 + 2*c0 - 1.0)*1e-12",
+    "offset_prev1_s": "(-200 + 2*c1 - 1.0)*1e-12",
+    "captured_prev0": "c0",
+    "captured_prev1": "c1",
+    "transitions_prev0": "x0",
+    "transitions_prev1": "x1",
+    "tdc_tap_rise_s": "tap",
+    "tdc_tap_fall_s": "tapf",
+    "clk_to_q_s": "tcq"
+  },
+  "checks": {
+    "captured_prev0": {
+      "min": 1,
+      "max": 150,
+      "description": "boundary lies inside the sweep"
+    },
+    "captured_prev1": {
+      "min": 1,
+      "max": 150,
+      "description": "boundary lies inside the sweep"
+    }
+  },
+  "evidence": {
+    "record_kind": "characterization",
+    "data_provenance": "pre-layout schematic SPICE, no wire parasitics, no noise"
+  }
+}

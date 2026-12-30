@@ -17,6 +17,10 @@ from . import toolchain as toolchain_mod
 from .runner import PointResult, absolute_path, compose_deck, grade_output
 
 CAPACITY_WAIT_S = 600
+#: Long-transient grids (a manifest ``timeout_s``) are split so each batch job
+#: stays under the fleet's 3600 s whole-job ceiling.
+LONG_DECKS_PER_JOB = 15
+LONG_JOB_TIMEOUT_S = 3500
 
 
 class FleetError(RuntimeError):
@@ -27,6 +31,8 @@ def build_request(tb, pdk, points, workdir: Path, num_threads: int = 0,
                   timeout_s: int = 300) -> Path:
     """Write the decks, the netlist fragment and the request into ``workdir``."""
     workdir.mkdir(parents=True, exist_ok=True)
+    if tb.timeout_s is not None:
+        timeout_s = tb.timeout_s
     (workdir / tb.netlist.name).write_bytes(tb.captured_netlist())
     decks = []
     for point in points:
@@ -35,8 +41,11 @@ def build_request(tb, pdk, points, workdir: Path, num_threads: int = 0,
             compose_deck(tb, pdk, point, num_threads=num_threads, portable=True))
         decks.append({"id": point.corner_id, "deck": name, "timeout_s": timeout_s})
     request = workdir / "request.json"
-    request.write_text(json.dumps(
-        {"models": {"pdk": pdk.variant}, "decks": decks}, indent=2) + "\n")
+    body = {"models": {"pdk": pdk.variant}, "decks": decks}
+    if tb.timeout_s is not None:
+        body["batch"] = {"max_units_per_job": LONG_DECKS_PER_JOB,
+                         "job_timeout_s": LONG_JOB_TIMEOUT_S}
+    request.write_text(json.dumps(body, indent=2) + "\n")
     return request
 
 

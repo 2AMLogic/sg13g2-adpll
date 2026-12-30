@@ -225,6 +225,7 @@ MANIFEST_KEYS = (
     "checks",
     "options",
     "evidence",
+    "timeout_s",
 )
 
 #: Parameter names the harness itself defines per PVT point. Manifest
@@ -458,6 +459,8 @@ class Testbench:
     params: dict[str, str | float] = field(default_factory=dict)
     checks: dict[str, dict] = field(default_factory=dict)
     options: tuple[str, ...] = ()
+    #: Per-point simulator timeout in seconds; None keeps the harness default.
+    timeout_s: int | None = None
     evidence: evidence_mod.BaseExtensions = field(default_factory=evidence_mod.BaseExtensions)
     #: The exact bytes of ``tb.json`` / the netlist fragment that :func:`load`
     #: parsed and validated. Every hash, snapshot and frozen
@@ -660,6 +663,15 @@ def _require_executable_limits(checks: dict, path: Path) -> None:
     )
 
 
+def _manifest_timeout(manifest: dict, manifest_path: Path) -> int | None:
+    value = manifest.get("timeout_s")
+    if value is None and "timeout_s" not in manifest:
+        return None
+    if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+        raise ValueError(f"{manifest_path}: timeout_s must be a positive integer, got {value!r}")
+    return value
+
+
 def _manifest_corners(manifest: dict, path: Path) -> tuple[str, ...]:
     """The manifest's corner selection, shape-checked.
 
@@ -833,6 +845,7 @@ def load(directory: str | Path, extra_keys: tuple[str, ...] = ()) -> Testbench:
         params=params,
         checks=checks,
         options=options,
+        timeout_s=_manifest_timeout(manifest, manifest_path),
         evidence=extensions,
         manifest_bytes=manifest_bytes,
         netlist_bytes=netlist_bytes,
