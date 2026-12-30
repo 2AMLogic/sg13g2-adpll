@@ -1046,6 +1046,9 @@ def render_markdown(record: dict) -> str:
         + (" (dirty)" if env["git"].get("dirty") else ""),
     ]
     toolchain = env.get("toolchain") or {}
+    execution = toolchain.get("execution") or {}
+    if execution:
+        lines.append("- execution: " + ", ".join(f"{k}={v}" for k, v in execution.items()))
     if toolchain.get("pinned"):
         state = "satisfied" if toolchain.get("conforms") else "DRIFTED"
         lines.append(f"- Toolchain pins: **{state}**")

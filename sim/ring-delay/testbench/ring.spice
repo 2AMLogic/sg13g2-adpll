@@ -1,0 +1,10 @@
+* Five-stage ring of sg13g2_stdcell cells: one nand2_1 (enable) + four inv_1.
+* en is low during the DC operating point, so the ring starts from a defined
+* state and begins oscillating when en rises.
+Vdd vdd 0 'vdd_val'
+Ven en 0 pwl(0 0 200p 0 250p 'vdd_val')
+Xen n1 en osc vdd 0 sg13g2_nand2_1
+X1 n2 n1 vdd 0 sg13g2_inv_1
+X2 n3 n2 vdd 0 sg13g2_inv_1
+X3 n4 n3 vdd 0 sg13g2_inv_1
+X4 osc n4 vdd 0 sg13g2_inv_1

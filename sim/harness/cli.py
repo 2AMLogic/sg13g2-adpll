@@ -54,6 +54,7 @@ import argparse
 import datetime as _dt
 import difflib
 import sys
+import os
 import tempfile
 from pathlib import Path
 
@@ -71,7 +72,8 @@ from .corners import (
     select_corner_names,
     supply_points,
 )
-from .pdk import Pdk, PdkConfigError, PdkNotFound, find_pdk
+from .fleet import FleetError, run_grid_fleet
+from .pdk import Pdk, PdkConfigError, PdkNotFound, find_pdk, missing_views
 from .report import (
     RECORDS_DIR,
     RAW_EVIDENCE_COMMITTED,
@@ -111,10 +113,36 @@ def cmd_list(args: argparse.Namespace) -> int:
 
 def _resolve_pdk() -> Pdk | None:
     try:
-        return find_pdk(SIM_DIR)
+        pdk = find_pdk(SIM_DIR)
+        problems = missing_views(pdk, SIM_DIR)
     except (PdkNotFound, PdkConfigError) as exc:
         print(str(exc), file=sys.stderr)
         return None
+    if problems:  # not a version drift: no flag overrides an absent view
+        print("error: the PDK install is incomplete; nothing was simulated:\n  "
+              + "\n  ".join(problems), file=sys.stderr)
+        return None
+    return pdk
+
+
+def _backend(args: argparse.Namespace) -> str:
+    """``--backend``, where ``auto`` follows the host's KLT_SIM_BACKEND."""
+    if args.backend != "auto":
+        return args.backend
+    return "fleet" if os.environ.get("KLT_SIM_BACKEND") == "batch" else "local"
+
+
+def _grid(args, tb, pdk, points, workdir, log_dir=None, num_threads=0):
+    """Run a grid on the selected backend; returns (results, execution info).
+
+    A single point always runs locally.
+    """
+    if _backend(args) == "fleet" and len(points) > 1:
+        return run_grid_fleet(tb, pdk, points, workdir, log_dir=log_dir,
+                              num_threads=num_threads)
+    results = run_grid(tb, pdk, points, workdir, jobs=args.jobs, log_dir=log_dir,
+                       num_threads=num_threads)
+    return results, {"backend": "local"}
 
 
 def _select_corners(args: argparse.Namespace, tb) -> list[Corner] | None:
@@ -373,9 +401,13 @@ def _simulate_and_record(
     snapshot and record. Returns the exit code, or ``None`` if a reserved
     record could not be written. ``raw_evidence`` (report.load_raw_evidence)
     decides whether the record may carry simulator output."""
-    results = run_grid(
-        tb, pdk, points, workdir, jobs=args.jobs, log_dir=log_dir, num_threads=args.num_threads
-    )
+    try:
+        results, execution = _grid(args, tb, pdk, points, workdir, log_dir, args.num_threads)
+    except FleetError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return None if record_id is not None else 1
+    ngspice = execution.get("engine_version") or ngspice
+    tc_summary = {**tc_summary, "execution": execution}
 
     if record_id is None:
         # Disposable run: the same shared analysis the record builder runs
@@ -513,8 +545,15 @@ def cmd_selftest(args: argparse.Namespace) -> int:
         return 1
     if not _freeze_inputs(tb, workdir / FROZEN_DIRNAME):
         return 1
-    normal_results = run_grid(tb, pdk, normal_points, workdir / "normal", jobs=args.jobs)
-    sabotaged_results = run_grid(tb, pdk, sabotaged_points, workdir / "sabotaged", jobs=args.jobs)
+    try:
+        normal_results, normal_exec = _grid(args, tb, pdk, normal_points, workdir / "normal")
+        sabotaged_results, sabotaged_exec = _grid(
+            args, tb, pdk, sabotaged_points, workdir / "sabotaged")
+    except FleetError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    for label, execution in (("normal", normal_exec), ("sabotaged", sabotaged_exec)):
+        print(f"{label} grid execution: {execution}")
 
     measure_names = list(tb.measure)
     # Simulator failure is not a collapsed sensitivity: both grids must be
@@ -531,6 +570,16 @@ def cmd_selftest(args: argparse.Namespace) -> int:
             return 1
     normal_sensitivity = axis_sensitivity(normal_results, measure_names)
     sabotaged_sensitivity = axis_sensitivity(sabotaged_results, measure_names)
+    for label, results, sensitivity in (
+        ("normal", normal_results, normal_sensitivity),
+        ("sabotaged", sabotaged_results, sabotaged_sensitivity),
+    ):
+        distinct = len({r.point.corner_id for r in results})
+        spreads = ", ".join(
+            f"{n} {(sensitivity.get(n) or {}).get('process', {}).get('max_pct')}%"
+            for n in measure_names)
+        print(f"{label}: {distinct} distinct points ok; max process spread at "
+              f"matched V/T: {spreads}")
 
     process_moved_normally = any(
         (normal_sensitivity.get(name) or {}).get("process", {}).get("max_pct") not in (None, 0)
@@ -591,6 +640,9 @@ def build_parser() -> argparse.ArgumentParser:
                        help="comma-separated corner or corner-set names; overrides the "
                             "manifest's 'corners' (default: the manifest's selection)")
     p_run.add_argument("--jobs", type=_int_at_least(1), default=1)
+    p_run.add_argument("--backend", choices=("auto", "local", "fleet"), default="auto",
+                       help="where grids run; auto = the klt batch fleet when "
+                            "KLT_SIM_BACKEND=batch, else local ngspice")
     p_run.add_argument("--num-threads", type=_int_at_least(0), default=0)
     p_run.add_argument("--workdir", default="",
                        help="parent directory for this run's own scratch workspace "
@@ -614,6 +666,9 @@ def build_parser() -> argparse.ArgumentParser:
                             help="comma-separated corner or corner-set names; overrides the "
                                  "manifest's 'corners' (default: the manifest's selection)")
     p_selftest.add_argument("--jobs", type=_int_at_least(1), default=1)
+    p_selftest.add_argument("--backend", choices=("auto", "local", "fleet"), default="auto",
+                       help="where grids run; auto = the klt batch fleet when "
+                            "KLT_SIM_BACKEND=batch, else local ngspice")
     p_selftest.add_argument("--workdir", default="",
                             help="parent directory for this selftest's own scratch "
                                  "workspace (default: sim/<slug>/_selftest/)")

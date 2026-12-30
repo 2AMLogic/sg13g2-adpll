@@ -1,6 +1,51 @@
 # verification
 
-cocotb testbenches. Recorded results are append-only evidence.
+cocotb + Icarus suites for `rtl/`. CI (`.github/workflows/tests.yml`) runs
+them on every pull request; any failure exits nonzero.
 
-Run the synthetic [R2 lock measurement cases](test_lock_measurement.py) with
-`python3 -m unittest discover -s verification -v` from the repository root.
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r verification/requirements.txt
+.venv/bin/python verification/run_tests.py              # all suites
+.venv/bin/python verification/run_tests.py closed_loop  # one suite
+```
+
+Block tests (`test_loop_filter.py`, `test_divider.py`,
+`test_lock_detect.py`) come from `2AMLogic/sky130-adpll` commit
+`c3a74244b80b2d77a108ad1b525f06c2373870ea`, same paths. Changes: the upstream
+record-writing runner was replaced by `run_tests.py`, negative controls use
+`expect_fail`, and a hand-computed PI response test was added.
+
+## Closed loop (`test_closed_loop.py`): behavioral only
+
+| Item | Value |
+|---|---|
+| Reference / N / target | 25 MHz / 8 / 200 MHz |
+| Oscillator | `f = f_free + 10 kHz x (code - 8192)`, linear, noiseless, phase continuous; code range about +/- 41 % |
+| Detector | three-state phase/frequency detector, `err = (t_fb - t_ref) / 50 ps`, 9-bit saturating, at most one result per reference cycle |
+| Gains | `KP_SHIFT = 0` (Kp = 1), `KI_SHIFT = 7` (Ki = 2^-7); chosen for this oscillator gain, **not** the RTL defaults |
+| Starting offset | -5 % and +5 % |
+| Lock criterion (RTL) | \|err\| <= 4 LSB (200 ps) for 64 samples; drops above 8 LSB |
+| Acquisition timeout | 4000 reference cycles (160 us) |
+| Frequency check | oscillator edges over 256 reference cycles after lock, within 0.1 % of N x f_ref, lock held throughout |
+| Deassertion | a -5 % oscillator step must drop lock within 200 cycles |
+| Negative case | -50 % start (outside code range) must never lock |
+
+Observed (simulated, behavioral): lock after 711 cycles from -5 % and 825 from
++5 % (about 28 and 33 us); measured 200.0000 MHz; lock dropped 2 cycles after
+the step.
+
+**These are not performance results.** The README's draft targets (including
+lock time <= 20 us) are physical targets; this model has an idealized
+oscillator and detector and untuned gains, so it neither meets nor fails them.
+It shows only that the three blocks close a feedback loop with the right
+polarity. Behavioral timing is never jitter.
+
+## Synthetic specification cases
+
+Run the [frequency acquisition and phase tracking cases](test_lock_measurement.py)
+from the repository root:
+
+```sh
+python3 -m unittest discover -s verification -p test_lock_measurement.py -v
+```

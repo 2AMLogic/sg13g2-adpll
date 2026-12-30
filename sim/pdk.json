@@ -1,0 +1,27 @@
+{
+  "_comment": "SG13G2 install the sim/ evidence is taken against. See sim/README.md.",
+  "name": "sg13g2",
+  "default_variant": "ihp-sg13g2",
+  "source": "IHP-GmbH/IHP-Open-PDK",
+  "release_tag": "v0.3.0",
+  "model_lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+  "version_file": ".fetched-version",
+  "osdi": [
+    "libs.tech/ngspice/osdi/psp103.osdi",
+    "libs.tech/ngspice/osdi/psp103_nqs.osdi"
+  ],
+  "lib_includes": ["libs.ref/sg13g2_stdcell/spice/sg13g2_stdcell.spice"],
+  "required_files": [
+    "libs.tech/ngspice/models/cornerMOSlv.lib",
+    "libs.ref/sg13g2_stdcell/lef/sg13g2_tech.lef"
+  ],
+  "required_cells": ["sg13g2_inv_1", "sg13g2_nand2_1"],
+  "cell_views": {
+    "libs.ref/sg13g2_stdcell/spice/sg13g2_stdcell.spice": ".subckt {cell}",
+    "libs.ref/sg13g2_stdcell/lib/sg13g2_stdcell_typ_1p20V_25C.lib": "cell ({cell}",
+    "libs.ref/sg13g2_stdcell/lib/sg13g2_stdcell_slow_1p08V_125C.lib": "cell ({cell}",
+    "libs.ref/sg13g2_stdcell/lib/sg13g2_stdcell_fast_1p32V_m40C.lib": "cell ({cell}",
+    "libs.ref/sg13g2_stdcell/lef/sg13g2_stdcell.lef": "MACRO {cell}",
+    "libs.ref/sg13g2_stdcell/verilog/sg13g2_stdcell.v": "module {cell}"
+  }
+}
