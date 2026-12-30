@@ -8,7 +8,7 @@ Status: RATIFIED
 
 ## Context
 
-The README table is a draft. It asks for 200 MHz from a 10–50 MHz reference,
+Before this record, the README table was a draft. It asked for 200 MHz from a 10–50 MHz reference,
 which direct integer-N feedback can give exactly only at `200/N MHz`, and it
 gives no measurement definitions. #2 and #3 need limits they can grade.
 

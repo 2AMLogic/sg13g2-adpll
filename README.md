@@ -6,7 +6,7 @@ designed by AI agents driving
 flow — cocotb + Icarus and Yosys/OpenROAD on the digital side, xschem + ngspice
 on the analog side.
 
-It locks a standard-cell digitally controlled oscillator (DCO) to a 10–50 MHz reference clock using a standard-cell phase/time-to-digital detector and programmable PI digital loop filter on `sg13g2_stdcell`, requiring no custom analog charge pump or LC tank. It is the IHP SG13G2 port of [`sky130-adpll`](https://github.com/2AMLogic/sky130-adpll).
+It locks a standard-cell digitally controlled oscillator (DCO) to a reference clock of 200/N MHz (integer N = 4…20, ±100 ppm) using a standard-cell phase/time-to-digital detector and programmable PI digital loop filter on `sg13g2_stdcell`, requiring no custom analog charge pump or LC tank. It is the IHP SG13G2 port of [`sky130-adpll`](https://github.com/2AMLogic/sky130-adpll).
 
 ## Status
 
@@ -52,19 +52,18 @@ result. Where the agents hit friction with the open-source tooling — most ofte
 filed as a public issue against the tool itself, so the fix benefits everyone
 using IHP SG13G2, not just this repo.
 
-## Target specification
+## Target specification (RATIFIED, see [DR-0001](spec/decision-records/DR-0001-target-spec.md))
 
 The governing limits, operating points and measurement methods are in
 [`spec/target-spec.md`](spec/target-spec.md)
-([DR-0001](spec/decision-records/DR-0001-target-spec.md)); its status line says
-whether they are ratified. The table below is the original draft summary. In
-particular, only references of 200/N MHz (N = 4–20) are supported, not the
-whole 10–50 MHz interval.
+([DR-0001](spec/decision-records/DR-0001-target-spec.md)). The table below
+summarizes it; where the two differ, the specification governs. These are design
+targets: none has been measured. Stretch values are not graded for acceptance.
 
 | Parameter | Target | Stretch |
 |---|---|---|
 | Output clock frequency (`f_out`) | 200 MHz nominal (integer-N lock across PVT on `sg13g2_stdcell`) | 400 MHz or fractional-N |
-| Reference clock (`f_ref`) | 10 MHz – 50 MHz | — |
+| Reference clock (`f_ref`) | 200/N MHz, integer N = 4…20, ±100 ppm | — |
 | Core supply (`VDD`) | 1.2 V ± 10 % (`1.08–1.32 V`), −40 °C to 125 °C (`sg13g2_stdcell`) | — |
 | RMS period jitter (post-layout SPICE + closed-loop noise model) | ≤ 1.0 % of output period (`≤ 50 ps` RMS at 200 MHz) across PVT | ≤ 0.5 % (`≤ 25 ps`) |
 | Lock time (from reset or frequency step to ± 0.5 % frequency error) | ≤ 20 µs | ≤ 5 µs |

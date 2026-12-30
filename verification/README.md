@@ -35,7 +35,7 @@ Observed (simulated, behavioral): lock after 711 cycles from -5 % and 825 from
 +5 % (about 28 and 33 us); measured 200.0000 MHz; lock dropped 2 cycles after
 the step.
 
-**These are not performance results.** The README's draft targets (including
+**These are not performance results.** The specification's targets (including
 lock time <= 20 us) are physical targets; this model has an idealized
 oscillator and detector and untuned gains, so it neither meets nor fails them.
 It shows only that the three blocks close a feedback loop with the right
@@ -48,6 +48,7 @@ from the repository root:
 
 ```sh
 python3 -m unittest discover -s verification -p test_lock_measurement.py -v
+python3 -m unittest discover -s verification -p test_spec_summary.py -v
 python3 -m doctest verification/README.md
 ```
 
