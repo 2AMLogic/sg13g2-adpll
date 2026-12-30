@@ -1,4 +1,4 @@
-"""Synthetic regression traces for the R2 grading rule in spec/target-spec.md."""
+"""Synthetic acquisition and phase tracking traces for spec/target-spec.md."""
 
 from bisect import bisect_left, bisect_right
 from fractions import Fraction
@@ -47,13 +47,25 @@ def clock_edges(period_ns=5, first_ns=0, through_ns=40_000):
     ]
 
 
+def tracks_phase(reference_edges_ns, feedback_edges_ns, target_period_ns):
+    """Check phase excursion across consecutive, already aligned edge pairs."""
+    if len(reference_edges_ns) < 2 or len(reference_edges_ns) != len(feedback_edges_ns):
+        return False
+    error_ns = [
+        feedback_ns - reference_ns
+        for reference_ns, feedback_ns in zip(reference_edges_ns, feedback_edges_ns)
+    ]
+    return max(error_ns) - min(error_ns) <= target_period_ns
+
+
 class LockMeasurementTests(TestCase):
     def test_nominal_clock_locks_at_first_window_end(self):
         self.assertEqual(lock_time_ns(clock_edges(), 20, 4), 1_000)
 
-    def test_first_edge_after_deadline_cannot_pass(self):
-        edges = clock_edges(first_ns=20_500)
-        self.assertEqual(lock_time_ns(edges, 20, 4), 21_500)
+    def test_startup_delay_can_fail_despite_identical_steady_periods(self):
+        self.assertEqual(lock_time_ns(clock_edges(), 20, 4), 1_000)
+        delayed_edges = clock_edges(first_ns=20_500)
+        self.assertEqual(lock_time_ns(delayed_edges, 20, 4), 21_500)
 
     def test_valid_window_ending_on_deadline_qualifies(self):
         edges = clock_edges(first_ns=19_000)
@@ -78,3 +90,37 @@ class LockMeasurementTests(TestCase):
 
     def test_clock_must_last_through_observation_between_window_ticks(self):
         self.assertIsNone(lock_time_ns(clock_edges(), 20, 4, observation_end_ns=40_011))
+
+
+class PhaseTrackingTests(TestCase):
+    def test_bounded_phase_tracks_across_a_reference_cycle_boundary(self):
+        reference = clock_edges(period_ns=20, through_ns=50_000)
+        # A constant offset near a cycle boundary with bounded timing variation.
+        feedback = [
+            edge + Fraction(199 + 2 * (index % 2), 10)
+            for index, edge in enumerate(reference)
+        ]
+        self.assertTrue(tracks_phase(reference, feedback, 5))
+
+    def test_steady_frequency_inside_both_bands_can_fail_phase_tracking(self):
+        divider = 4
+        reference_period = 20
+        reference = clock_edges(period_ns=reference_period, through_ns=50_000)
+        for frequency_ratio in (Fraction(2001, 2000), Fraction(1999, 2000)):
+            with self.subTest(frequency_ratio=frequency_ratio):
+                output_period = Fraction(5) / frequency_ratio
+                last_edge = (len(reference) - 1) * divider * output_period
+                output = clock_edges(period_ns=output_period, through_ns=last_edge)
+                feedback = output[::divider]
+                measured_ratio = (len(output) - 1) * 5 / (output[-1] - output[0])
+                self.assertLessEqual(abs(measured_ratio - 1), Fraction(1, 1000))
+                self.assertEqual(lock_time_ns(output, reference_period, divider), 1_000)
+                self.assertFalse(tracks_phase(reference, feedback, 5))
+
+    def test_phase_excursion_fails_even_if_phase_returns_to_start(self):
+        reference = [0, 20, 40, 60, 80, 100]
+        feedback = [0, 20, 60, 70, 80, 100]
+        self.assertFalse(tracks_phase(reference, feedback, 5))
+
+    def test_missing_feedback_edge_fails(self):
+        self.assertFalse(tracks_phase([0, 20, 40], [0, 20], 5))

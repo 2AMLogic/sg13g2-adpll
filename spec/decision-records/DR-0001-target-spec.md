@@ -4,8 +4,7 @@ Status: RATIFIED
 
 - Spec: [`../target-spec.md`](../target-spec.md)
 - Issue: #1
-- Ratified by the operator's approval of the PR that lands it; merging that PR
-  is the ratification act.
+- Ratification takes effect when the PR lands after the required reviews.
 
 ## Context
 
@@ -22,14 +21,15 @@ gives no measurement definitions. #2 and #3 need limits they can grade.
    180 MHz, N = 5 gives 225 MHz), which is not "200 MHz nominal".
    *Rejected:* fractional-N in the baseline: it is the draft's stretch goal.
 2. **45-point grid**, from the draft supply and temperature range and the five
-   MOS corners in `sim/harness/corners.py`. The PDK's sections carry a `mos_`
-   prefix; mapping them in the harness is #2's work.
+   MOS corners. The [harness](../../sim/harness/corners.py) maps them to the
+   `mos_` sections in the [pinned PDK library](../../sim/pdk.json).
 3. **Frequency tolerance.** ±0.1 % loop error plus the ±100 ppm reference. An
    integer-N loop has no intended mean offset; 0.1 % is five times tighter
    than the lock band and bounds a model's averaging error.
-4. **Lock definition.** Output edges give a frequency error independent of
-   detector type. At N = 4, averaging across one reference period covers four
-   output periods. Independent 50 ps period jitter gives that mean 25 ps
+4. **Frequency acquisition and phase tracking.** Output edges give a
+   frequency error independent of detector type. At N = 4, averaging across
+   one reference period covers four output periods. Independent 50 ps period
+   jitter gives that mean 25 ps
    RMS error, already 0.5 % of 5 ns. A 1 µs window averages roughly 200
    periods. The two-period margin at each end allows for boundary phase and
    jitter while requiring crossings to span roughly 980 ns or more. The
@@ -37,6 +37,13 @@ gives no measurement definitions. #2 and #3 need limits they can grade.
    Reconfiguring between supported points keeps the target near 200 MHz, so
    the step tests also shift the entire DCO tuning curve by ±5 %. Keeping
    the shift active requires the loop to correct the frequency error.
+   Extracted startup timing or a conservative bound makes reset acquisition
+   include the time to produce a clock from the actual release state.
+   For locked frequency and jitter measurements, pair the actual divider
+   and reference edges without wrapping their time difference. A fixed
+   phase offset is allowed. The one-output-period excursion bound catches
+   accumulating error: a 0.05 % residual offset gains about five output
+   cycles over a 10 000-period sample despite passing the R1 frequency band.
 5. **DCO coverage ±10 %** (180–220 MHz). This is a chosen margin, not a
    derived one. It leaves the ±5 % step test reachable (180 × 1.05 = 189 MHz,
    220 × 0.95 = 209 MHz) and leaves room for effects the grid omits (local
@@ -73,6 +80,10 @@ gives no measurement definitions. #2 and #3 need limits they can grade.
     period the active digital logic can encounter on the DCO clock. Record
     the periods and generated clock relationships so that a timing pass
     demonstrates the intended clock rates.
+12. **Physical power delivery.** R12 uses the existing three structural
+    checks in [the implementation flow](../../flow/README.md). P&R confirms
+    PDN generation, LVS compares signal and supply connections, and ERC
+    verifies that the physical supply networks are continuous and tied.
 
 ## Assumptions
 
@@ -88,9 +99,11 @@ gives no measurement definitions. #2 and #3 need limits they can grade.
 |---|---|---|
 | Reference 10–50 MHz | 17 discrete references within that range | **Narrows** the claim |
 | Jitter "across PVT" | 45-point grid, ideal supply, post-layout basis | Defines it; supply-noise jitter is **not** covered |
-| Lock time "from reset or frequency step" | Both, with step defined (decision 4) | Defines it |
+| Lock time "from reset or frequency step" | Both, with extracted startup state and a persistent step (decision 4) | Defines it |
+| Integer-N lock | Bound divider-to-reference phase excursion over the R1 and R3 sample (decision 4) | Defines locked operation |
 | Power at 200 MHz, `tt`, 27 °C | Adds 1.20 V, 20 fF, whole block, N = 4/8/20 | Defines it |
 | STA on the digital controller | Only the three shipped Liberty conditions | **Narrower** than the 45-point SPICE grid |
+| Gate-level LVS with power connectivity | P&R, signal and power LVS, and ERC gates for R12 | Aligns signoff with the implementation flow |
 | (none) | Frequency tolerance, reference stimulus, R5–R8 bounds | **New** requirements |
 
 The jitter, lock-time, power and stretch numbers are unchanged from the draft.
@@ -109,6 +122,7 @@ No limit below is known to be achievable. Each item names what settles it.
 | C6 | Effect of interconnect RC spread | Extraction sensitivity; a later record if it matters | Post-layout |
 | C7 | STA between the three Liberty conditions and at `fs`/`sf` | Not covered by shipped views; stated as a limit of R13 | Open |
 | C8 | Loop gains, bandwidth, word widths, and the closed-loop model itself | Loop modelling; #2 delivers the RTL it is checked against | Not yet tracked |
+| C9 | DCO latency and phase at reset release over PVT | Extracted DCO startup or free-running traces with the actual reset and enable sequence, or conservative bounds carried into R2 | #3, then post-layout |
 
 A missed target is recorded as a miss. It is not relaxed without a new record.
 
@@ -116,5 +130,6 @@ A missed target is recorded as a miss. It is not relaxed without a new record.
 
 This record changes spec rows, so it needs an EE review and a market review by
 distinct reviewers who authored neither it nor the PR, both against the current
-head, then operator ratification with `2am/ratification` green on that head. A
-new push restarts the reviews.
+head. Both reviews must approve before merge under the
+[repository ratification procedure](../../CLAUDE.md). A new push restarts
+the reviews.
