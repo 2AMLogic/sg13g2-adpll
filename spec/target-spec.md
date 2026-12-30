@@ -1,6 +1,6 @@
 # sg13g2-adpll target specification
 
-Status: proposed
+Status: RATIFIED
 
 Ratified by the operator's approval of the PR that lands it; merging that PR
 is the ratification act. Rationale and evidence gaps:
