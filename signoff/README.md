@@ -44,8 +44,9 @@ uvx --from "klayout-tools==$fleet_klt" klt signoff \
 | 3 | Graded, but at least one T1 row is unmet. **Expected today.** The report is still written and is valid JSON. |
 | 1 | The manifest is malformed. Nothing is written. |
 
-Gate on the report's `tier` field, not on the exit code. `-o` rewrites the file
-only when its bytes change.
+**Read the report only if grading exits 0 or 3.** Then use its `tier` field to
+gate signoff. On any other exit, stop. For example, an invalid `kind` leaves
+the previous report in place. `-o` rewrites the file only when its bytes change.
 
 The report names the build that produced it:
 `jq .build signoff/block-manifest.signoff.json`.
