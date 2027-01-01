@@ -83,6 +83,7 @@ layout/        physical verification (DRC/LVS) + its tooling; artifact locations
 measurements/  silicon characterization (empty until tape-out)
 rtl/           Verilog sources
 scripts/       repository checks (reuse.lock.json: files imported from sibling repos)
+signoff/       block manifest + committed `klt signoff` tier report
 sim/           analog testbenches + PVT corner results
 spec/          ratified spec + decision records
 verification/  cocotb testbenches
