@@ -14,7 +14,12 @@ Block tests (`test_loop_filter.py`, `test_divider.py`,
 `test_lock_detect.py`) come from `2AMLogic/sky130-adpll` commit
 `c3a74244b80b2d77a108ad1b525f06c2373870ea`, same paths. Changes: the upstream
 record-writing runner was replaced by `run_tests.py`, negative controls use
-`expect_fail`, and a hand-computed PI response test was added.
+`expect_fail`, and a hand-computed PI response test was added. `_common.py` is
+the upstream helper file without the marker function that runner needed.
+[`../reuse.lock.json`](../reuse.lock.json) holds the pin and the SHA-256 of each
+upstream file;
+[DR-0003](../spec/decision-records/DR-0003-sky130-adpll-ports.md) gives the
+reasons.
 
 ## Closed loop (`test_closed_loop.py`): behavioral only
 
