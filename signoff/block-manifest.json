@@ -1,0 +1,16 @@
+{
+  "_comment": [
+    "Block manifest graded by `klt signoff --manifest signoff/block-manifest.json`.",
+    "The committed verdict of record is signoff/block-manifest.signoff.json.",
+    "signoff/README.md gives the grading command, the reason for `kind`, and the",
+    "rule for adding evidence. The grader ignores `_comment` and `pdk`."
+  ],
+  "block": "sg13g2-adpll",
+  "kind": "mixed-signal",
+  "pdk": "IHP SG13G2",
+  "partition_boundary": {
+    "analog": "PROVISIONAL (target spec not ratified, #1; DR-0002 is proposed; no layout and no top-level netlist): the sg13g2_stdcell timing elements, characterized in SPICE (pre-layout only so far). design/gen.py generates them and marks every cell keep/dont_touch. (1) DCO `adpll_dco` (design/dco.spice, rtl/adpll_dco.v): enable gate u_en, tie cell u_tie, 64-stage NAND lattice u_lat<i>_{sel,fwd,turn,ret}, fine bank u_fine<s>_base and u_fine<s>_<u>_{sel,drv}, output buffer u_buf; internal nets lat_in, lat_out, osc, tie_hi, p<i>, f<i>, u<i>, r<i>, n<s>, eb<j>. (2) The two flops of the bang-bang detector, `adpll_bbpd_core` (design/bbpd.spice): u_sample and u_retime inside rtl/adpll_bbpd.v, internal net q_meta. Crossings in: en, coarse_t[63:0] and fine_e[31:0] (undriven: no code-to-bank decoder exists), fb_clk from the divider, and the block inputs ref_clk and rst_n. Crossings out: clk_out (the oscillator output, intended as dco_clk of the controller) and fb_early (to the pd_err encoding).",
+    "digital": "PROVISIONAL (target spec not ratified, #1; nothing synthesized, placed or timed): the RTL control logic, checked by RTL simulation (Icarus) and intended for Yosys, OpenROAD and STA. (1) Controller `adpll_ctrl` (rtl/adpll_ctrl.v): divider u_div (`adpll_divider`), PI loop filter u_lf (`adpll_loop_filter`), lock detector u_lock (`adpll_lock_detect`). (2) The pd_err/pd_valid encoding in the `adpll_bbpd` wrapper (rtl/adpll_bbpd.v), excluding its two flops. Block pins on this side: ref_clk, rst_n, n[4:0], lock. Crossings out: fb_clk (to the detector flops) and code[13:0] (no consumer: the decoder that would produce en, coarse_t and fine_e does not exist). Crossings in: dco_clk (the DCO's clk_out) and fb_early. No decoder, frequency-acquisition logic or top-level module exists; each needs a side when it is written."
+  },
+  "evidence": {}
+}
