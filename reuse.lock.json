@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "imports": [
+    {
+      "from": "2AMLogic/sky130-adpll",
+      "commit": "c3a74244b80b2d77a108ad1b525f06c2373870ea",
+      "mode": "vendored",
+      "files": [
+        { "upstream": "rtl/adpll_loop_filter.v",
+          "local": "rtl/adpll_loop_filter.v",
+          "sha256": "60c325e9e9f9a1c47da9f8f75212da77481086622e7e9232a07aeb22c8991634",
+          "diverged": "spec/decision-records/DR-0003-sky130-adpll-ports.md" },
+        { "upstream": "rtl/adpll_divider.v",
+          "local": "rtl/adpll_divider.v",
+          "sha256": "ca9f2b1b201b4c9754371aee482e18e5fff8ddac16323cab4cb84ec6b04e3ff1",
+          "diverged": "spec/decision-records/DR-0003-sky130-adpll-ports.md" },
+        { "upstream": "rtl/adpll_lock_detect.v",
+          "local": "rtl/adpll_lock_detect.v",
+          "sha256": "d92f650511b624031e316fe4c27ab1127aca11f233502b8666e086d5bdc9a77c",
+          "diverged": "spec/decision-records/DR-0003-sky130-adpll-ports.md" },
+        { "upstream": "rtl/adpll_top.v",
+          "local": "rtl/adpll_ctrl.v",
+          "sha256": "aeef5b64a621e543e70faf1e36efbd8f48cc503a5b11bd6c3bf359847ed8488f",
+          "diverged": "spec/decision-records/DR-0003-sky130-adpll-ports.md" },
+        { "upstream": "verification/test_loop_filter.py",
+          "local": "verification/test_loop_filter.py",
+          "sha256": "b253b0b8b50841ce03f4305d09b8f71079b5a68a1f4c5fb5a7bffcc4f4114998",
+          "diverged": "spec/decision-records/DR-0003-sky130-adpll-ports.md" },
+        { "upstream": "verification/test_divider.py",
+          "local": "verification/test_divider.py",
+          "sha256": "5df46d2aa1bc7c03beb6034c63e4a22e22de573f25a73e52af3994e7af6ebac3",
+          "diverged": "spec/decision-records/DR-0003-sky130-adpll-ports.md" },
+        { "upstream": "verification/test_lock_detect.py",
+          "local": "verification/test_lock_detect.py",
+          "sha256": "95b0432199e2228cd3efb3be1eeaa74087a802396204463ebd2593559da82e3f",
+          "diverged": "spec/decision-records/DR-0003-sky130-adpll-ports.md" },
+        { "upstream": "verification/_common.py",
+          "local": "verification/_common.py",
+          "sha256": "f19b92d0587f8916fcc1c9c5e802f0860e5ff64528f729820910c1d7cf04b972",
+          "diverged": "spec/decision-records/DR-0003-sky130-adpll-ports.md" }
+      ]
+    }
+  ],
+  "in_tree": []
+}
