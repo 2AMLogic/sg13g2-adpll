@@ -40,8 +40,61 @@ Observed (simulated, behavioral): lock after 711 cycles from -5 % and 825 from
 +5 % (about 28 and 33 us); measured 200.0000 MHz; lock dropped 2 cycles after
 the step.
 
-**These are not performance results.** The README's draft targets (including
+**These are not performance results.** The specification's targets (including
 lock time <= 20 us) are physical targets; this model has an idealized
 oscillator and detector and untuned gains, so it neither meets nor fails them.
 It shows only that the three blocks close a feedback loop with the right
 polarity. Behavioral timing is never jitter.
+
+## Synthetic specification cases
+
+Run the [frequency acquisition and phase tracking cases](test_lock_measurement.py)
+from the repository root:
+
+```sh
+python3 -m unittest discover -s verification -p test_lock_measurement.py -v
+python3 -m unittest discover -s verification -p test_spec_summary.py -v
+python3 -m doctest verification/README.md
+```
+
+The following synthetic cases give expected results for the R6, R7 and R4
+grading rules in the [target specification](../spec/target-spec.md).
+
+**R6, code reversal.** In this band, increasing fine code should shorten
+the period. Both draws cover the same endpoints. Averaging their periods
+by code hides the second draw's reversal.
+
+    >>> from itertools import pairwise
+    >>> def fine_steps_pass(periods_ps):
+    ...     return all(0 <= a - b <= 20 for a, b in pairwise(periods_ps))
+    >>> draws = [(5020, 5005, 4990, 4985), (5020, 5000, 5001, 4985)]
+    >>> fine_steps_pass([sum(pair) / len(pair) for pair in zip(*draws)])
+    True
+    >>> [fine_steps_pass(draw) for draw in draws]
+    [True, False]
+
+**R7, dead zone.** Start at 200 MHz with zero detector output. In a draw
+whose dead zone covers the entire input phase range, the loop holds its code
+through a persistent +5 % DCO step. That draw fails acquisition even though
+its output periods have zero standard deviation.
+
+    >>> from fractions import Fraction
+    >>> from verification.test_lock_measurement import clock_edges, lock_time_ns
+    >>> from statistics import stdev
+    >>> stuck_edges = clock_edges(period_ns=Fraction(100, 21))
+    >>> stdev(b - a for a, b in pairwise(stuck_edges))
+    0.0
+    >>> lock_time_ns(stuck_edges, reference_period_ns=20, divider=4) is None
+    True
+
+**R4, temperature near the limit.** Suppose the DCO and detector consume
+1,200 µW at 27 °C and the digital estimate at 25 °C is 790 µW. The digital
+term below requires characterization or a justified upper bound at 27 °C.
+Try missing evidence, a bound exactly at the budget and a bound above it.
+
+    >>> def r4_grade(digital_27c_uw):
+    ...     if digital_27c_uw is None:
+    ...         return "ungraded"
+    ...     return "pass" if 1200 + digital_27c_uw <= 2000 else "fail"
+    >>> [r4_grade(bound) for bound in (None, 800, 810)]
+    ['ungraded', 'pass', 'fail']
