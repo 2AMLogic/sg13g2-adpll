@@ -23,3 +23,45 @@ jobs:
       - name: harness preflight tests
         working-directory: sim
         run: python -m unittest discover -s tests -t .
+
+  # Imports from sibling repos: reuse.lock.json, checked by an unedited copy of
+  # the shared per-repo checker (spec/decision-records/DR-0003-sky130-adpll-ports.md).
+  reuse:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash  # -eo pipefail, so a failure ahead of a pipe is not hidden
+    steps:
+      - uses: actions/checkout@v4
+      - name: lock, local files and decision records
+        run: python3 scripts/reuse-check.py .
+      - name: fetch each sibling at its pinned commit
+        run: |
+          jq -r '.imports[] | "\(.from) \(.commit)"' reuse.lock.json | sort -u |
+            while read -r from commit; do
+              git init -q "$RUNNER_TEMP/siblings/${from##*/}"
+              git -C "$RUNNER_TEMP/siblings/${from##*/}" fetch -q --depth 1 "https://github.com/$from.git" "$commit"
+            done
+      - name: every stamp matches the upstream file at its pin
+        run: |
+          python3 scripts/reuse-check.py . --siblings-root "$RUNNER_TEMP/siblings" | tee "$RUNNER_TEMP/reuse.out"
+          if grep -q UNVERIFIED "$RUNNER_TEMP/reuse.out"; then
+            echo "::error::an import was not checked against its upstream"
+            exit 1
+          fi
+      - name: negative controls (a wrong lock must be rejected, for the stated reason)
+        run: |
+          rejects() {  # rejects <expected error text> <jq edit of the first file entry>
+            local dir; dir="$(mktemp -d)"
+            ln -s "$PWD"/* "$dir"/
+            rm "$dir/reuse.lock.json"
+            jq ".imports[0].files[0] |= ($2)" reuse.lock.json > "$dir/reuse.lock.json"
+            if python3 scripts/reuse-check.py "$dir" --siblings-root "$RUNNER_TEMP/siblings" 2> "$dir.err"; then
+              echo "::error::accepted a lock with $2"
+              exit 1
+            fi
+            grep -F -- "$1" "$dir.err"
+          }
+          rejects 'stamp does not match upstream' '.sha256 = "0" * 64'
+          rejects 'needs an existing `local` file' '.local += ".absent"'
+          rejects 'which does not exist' '.diverged += ".absent"'
